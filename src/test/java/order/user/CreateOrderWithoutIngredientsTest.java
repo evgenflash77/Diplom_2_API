@@ -1,12 +1,14 @@
-package order;
+package order.user;
 import burgerstella.api.AuthHelper;
 import burgerstella.api.UserData;
+import io.qameta.allure.junit4.DisplayName;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.apache.http.HttpStatus;
 import org.junit.Before;
 import org.junit.Test;
-
+import io.qameta.allure.Description;
 
 public class CreateOrderWithoutIngredientsTest {
     private String accessToken;
@@ -17,14 +19,16 @@ public class CreateOrderWithoutIngredientsTest {
     }
 
     @Test
+    @DisplayName("Заказ без ингредиентов должен быть отклонён")
+    @Description("Тест проверяет, что API отклоняет создание заказа без ингредиентов. Ожидается статус 400 Bad Request.")
     public void shouldRejectOrderWithoutIngredients() {
-        // 1. Получаем токен через помощника
+
         accessToken = AuthHelper.getValidAccessToken(UserData.getBaseUrl());
 
-        // 2. Формируем JSON с ПУСТЫМ списком ингредиентов
+
         String jsonBody = "{\"ingredients\": []}";
 
-        // 3. Создаём заказ с авторизацией, но без ингредиентов
+
         Response orderResponse = RestAssured.given()
                 .header("Authorization", "Bearer " + accessToken)
                 .contentType(ContentType.JSON)
@@ -37,7 +41,6 @@ public class CreateOrderWithoutIngredientsTest {
 
         // 4. ПРОВЕРЯЕМ ОЖИДАЕМУЮ ОШИБКУ
         orderResponse.then()
-                .statusCode(400); // Ожидаем Bad Request
-
+                .statusCode(HttpStatus.SC_BAD_REQUEST); // Ожидаем Bad Request
     }
 }

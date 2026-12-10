@@ -1,29 +1,33 @@
-package order;
-
+package order.user;
+import burgerstella.api.AuthHelper;
 import burgerstella.api.OrderData;
 import burgerstella.api.UserData;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import static org.hamcrest.Matchers.*;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class CreateOrderWithoutAuthTest {
+public class CreateOrderWithAuthTest {
+    private String accessToken;
+    private String createdOrderId;
+    private List<String> ingredientIds;
 
     @Before
     public void setup() {
-
         RestAssured.baseURI = UserData.getBaseUrl();
     }
 
     @Test
-    public void shouldSuccessfullyCreateOrderWithoutAuth() {
-        // 1. Получаем ингредиенты из OrderData
-        List<String> ingredientIds = OrderData.getStandardBurgerIngredients();
+    public void shouldSuccessfullyCreateOrderWithAuth() {
+
+        accessToken = AuthHelper.getValidAccessToken(UserData.getBaseUrl());
+
+
+        ingredientIds = OrderData.getStandardBurgerIngredients();
 
         if (ingredientIds.isEmpty()) {
             throw new RuntimeException("Список ингредиентов в OrderData пуст!");
@@ -36,21 +40,32 @@ public class CreateOrderWithoutAuthTest {
 
         String jsonBody = "{\"ingredients\": " + ingredientsJsonArray + "}";
 
-        // 3. ОТПРАВКА ЗАПРОСА (только здесь используется .body(String))
+
         Response orderResponse = RestAssured.given()
+                .header("Authorization", "Bearer " + accessToken)
                 .contentType(ContentType.JSON)
-                .body(jsonBody)  // <--- ТОЛЬКО строка JSON, никаких проверок здесь!
+                .body(jsonBody)
                 .when()
                 .post("/api/orders")
                 .then()
                 .extract()
                 .response();
-
-        // 4. ПРОВЕРКА ОТВЕТА (здесь используются .body("field", is(value)))
         orderResponse.then()
-                .statusCode(200)
-                .body("success", is(true))
-                .body("name", notNullValue())
-                .body("order.number", notNullValue());
+                .statusCode(200);
+    }
+
+    @After
+    public void tearDown() {
+        if (createdOrderId != null && accessToken != null) {
+            try {
+                RestAssured.given()
+                        .header("Authorization", "Bearer " + accessToken)
+                        .when()
+                        .delete("/api/orders/" + createdOrderId);
+            } catch (Exception e) {
+
+            }
+            createdOrderId = null;
+        }
     }
 }

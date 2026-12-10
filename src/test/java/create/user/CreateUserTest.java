@@ -1,16 +1,17 @@
 package create.user;
 
+import burgerstella.api.AuthApiClient;
 import burgerstella.api.UserAuth;
 import burgerstella.api.UserData;
 import io.restassured.RestAssured;
-import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.apache.http.HttpStatus;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import static org.hamcrest.Matchers.*;
 
-public class CreatelUserTest {
+public class CreateUserTest {
     private UserAuth currentUser;
 
     @Before
@@ -23,13 +24,9 @@ public class CreatelUserTest {
     public void shouldSuccessfullyRegisterNewUser() {
         UserAuth user = UserData.getUniqueUser();
 
-        Response response = RestAssured.given()
-                .contentType(ContentType.JSON)
-                .body(user.toJsonString())
-                .when()
-                .post("/api/auth/register")
+        Response response = AuthApiClient.registerUser(UserData.getBaseUrl(), user)
                 .then()
-                .statusCode(200)
+                .statusCode(HttpStatus.SC_OK)
                 .body("success", is(true))
                 .body("user.email", equalTo(user.getEmail()))
                 .extract()

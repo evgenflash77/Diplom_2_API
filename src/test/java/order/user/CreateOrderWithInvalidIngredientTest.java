@@ -1,13 +1,16 @@
-package order;
+package order.user;
 
 import burgerstella.api.AuthHelper;
 import burgerstella.api.UserData;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.apache.http.HttpStatus;
 import org.junit.Before;
 import org.junit.Test;
-
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class CreateOrderWithInvalidIngredientTest {
     private String accessToken;
@@ -19,28 +22,29 @@ public class CreateOrderWithInvalidIngredientTest {
 
     @Test
     public void shouldRejectOrderWithInvalidIngredientHash() {
-        // 1. Получаем токен
+
         accessToken = AuthHelper.getValidAccessToken(UserData.getBaseUrl());
 
-        // 2. Формируем запрос с НЕВАЛИДНЫМ ID
         String invalidIngredientId = "000000000000000000000000";
-        String jsonBody = "{\"ingredients\": [\"" + invalidIngredientId + "\"]}";
+        List<String> ingredients = List.of(invalidIngredientId);
 
-        // 3. Отправляем запрос
+
+        Map<String, List<String>> requestBody = new HashMap<>();
+        requestBody.put("ingredients", ingredients);
+
+
         Response orderResponse = RestAssured.given()
                 .header("Authorization", "Bearer " + accessToken)
                 .contentType(ContentType.JSON)
-                .body(jsonBody)
+                .body(requestBody)
                 .when()
                 .post("/api/orders")
                 .then()
                 .extract()
                 .response();
 
-        // 4. ИСПРАВЛЕНИЕ: Ожидаем 400, а не 500!
-        // Также проверяем, что success=false и смотрим реальное сообщение
-        orderResponse.then()
-                .statusCode(400);
 
+        orderResponse.then()
+                .statusCode(HttpStatus.SC_BAD_REQUEST);
     }
 }

@@ -1,6 +1,4 @@
 package login.user;
-import static org.hamcrest.Matchers.is;
-
 import burgerstella.api.UserData;
 import burgerstella.api.UserRegistration;
 import io.restassured.RestAssured;

@@ -2,8 +2,10 @@ package create.user;
 
 import burgerstella.api.UserAuth;
 import burgerstella.api.UserData;
+import io.qameta.allure.Step;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
+import org.apache.http.HttpStatus;
 import org.junit.Before;
 import org.junit.Test;
 import static org.hamcrest.Matchers.*;
@@ -14,14 +16,11 @@ public class CreateRegisteredUserTest {
     @Before
     public void setup() {
         RestAssured.baseURI = UserData.getBaseUrl();
-        // Создаём уникального пользователя ПЕРЕД тестом — гарантируем его существование
         testUser = UserData.getUniqueUser();
-        registerUser(testUser); // Регистрируем — теперь он точно в системе
+        registerUser(testUser); // Регистрируем пользователя перед тестом
     }
 
-    /**
-     * Регистрирует пользователя, проверяя успех операции.
-     */
+    @Step("Регистрация пользователя: {user.email}")
     private void registerUser(UserAuth user) {
         RestAssured.given()
                 .contentType(ContentType.JSON)
@@ -29,20 +28,22 @@ public class CreateRegisteredUserTest {
                 .when()
                 .post("/api/auth/register")
                 .then()
-                .statusCode(200)
+                .statusCode(HttpStatus.SC_OK)
                 .body("success", is(true))
                 .body("user.email", equalTo(user.getEmail()));
     }
 
     @Test
     public void shouldRejectRegistrationOfExistingUser() {
-        // Пытаемся зарегистрировать того же пользователя повторно
+
         RestAssured.given()
                 .contentType(ContentType.JSON)
                 .body(testUser.toJsonString())
                 .when()
                 .post("/api/auth/register")
                 .then()
-                .statusCode(403); // Ожидается запрет — пользователь уже есть
+                .statusCode(HttpStatus.SC_FORBIDDEN)
+                .body("success", is(false))
+                .body("message", is("User already exists"));
     }
 }
